@@ -35,8 +35,14 @@ REVIEWS_TEXT_SELECTOR = "[class*='business-header-rating-view__text']"
 # карточки (а не где-то на странице — там встречаются свои соцсети Яндекса,
 # рекламный виджет Max и т.п.).
 SOCIAL_CONTAINER_SELECTOR = "[class*='business-contacts-view__social-links']"
+# Блок контактов (адрес/телефон/сайт/соцсети) рендерится одним XHR-запросом
+# после клика по карточке. У "тяжёлых" карточек (много фото, длинное описание)
+# он мог не успеть появиться за фиксированную паузу — из-за этого сайт/телефон
+# ошибочно считались отсутствующими. Ждём появления блока явно вместо
+# угадывания паузы.
+PANEL_READY_SELECTOR = "[class*='business-contacts-view']"
 SOCIAL_HOSTS = {
-    "vk": ("vk.com",),
+    "vk": ("vk.com", "vk.ru"),
     "telegram": ("t.me", "telegram.me"),
     "whatsapp": ("wa.me", "whatsapp.com", "api.whatsapp.com"),
 }
@@ -56,7 +62,11 @@ async def _extract_card_detail(page, card, idx, log):
         # Клик открывает детальную панель
         await title_el.scroll_into_view_if_needed()
         await title_el.click()
-        await page.wait_for_timeout(900)
+        try:
+            await page.wait_for_selector(PANEL_READY_SELECTOR, timeout=8000)
+        except Exception:
+            pass
+        await page.wait_for_timeout(150)
 
         phone = ""
         for sel in PHONE_SELECTORS:
