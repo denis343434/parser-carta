@@ -47,6 +47,10 @@ SPHERES = [
     "Хостел", "Гостиница", "Турагентство",
     "Языковая школа", "Детский центр", "Автошкола",
 ]
+# Значения выше — только подсказки для выпадающего списка.
+# Поля ввода ниже редактируемые: можно вписать любую сферу и любой город.
+PLACEHOLDER_SPHERE = "Введите сферу деятельности…"
+PLACEHOLDER_CITY = "Введите город…"
 
 CITIES = [
     "Москва", "Санкт-Петербург", "Новосибирск", "Екатеринбург", "Казань",
@@ -184,8 +188,8 @@ class ParserApp:
         # --- Параметры поиска ---
         self._section_label(inner, "ПАРАМЕТРЫ ПОИСКА")
 
-        self._field_label(inner, "Сфера деятельности")
-        self.sphere_var = StringVar(value=SPHERES[0])
+        self._field_label(inner, "Сфера деятельности (впиши свою или выбери подсказку)")
+        self.sphere_var = StringVar(value=PLACEHOLDER_SPHERE)
         sphere_cb = ctk.CTkComboBox(
             inner, values=SPHERES, variable=self.sphere_var,
             height=38, corner_radius=10,
@@ -196,9 +200,10 @@ class ParserApp:
             font=ctk.CTkFont(family="Segoe UI", size=12),
         )
         sphere_cb.pack(fill="x", pady=(0, 14))
+        self._bind_placeholder(sphere_cb, self.sphere_var, PLACEHOLDER_SPHERE)
 
-        self._field_label(inner, "Город")
-        self.city_var = StringVar(value="Геленджик")
+        self._field_label(inner, "Город (впиши свой или выбери подсказку)")
+        self.city_var = StringVar(value=PLACEHOLDER_CITY)
         city_cb = ctk.CTkComboBox(
             inner, values=CITIES, variable=self.city_var,
             height=38, corner_radius=10,
@@ -209,6 +214,7 @@ class ParserApp:
             font=ctk.CTkFont(family="Segoe UI", size=12),
         )
         city_cb.pack(fill="x", pady=(0, 14))
+        self._bind_placeholder(city_cb, self.city_var, PLACEHOLDER_CITY)
 
         self._field_label(inner, "Максимум результатов")
         self.max_var = IntVar(value=60)
@@ -288,6 +294,19 @@ class ParserApp:
             font=ctk.CTkFont(family="Segoe UI", size=11),
             text_color=TEXT_SECONDARY,
         ).pack(anchor="w", pady=(0, 4))
+
+    def _bind_placeholder(self, combobox, var, placeholder):
+        """Очищает плейсхолдер по фокусу и возвращает его, если поле пустое."""
+        def on_focus_in(_event):
+            if var.get() == placeholder:
+                var.set("")
+
+        def on_focus_out(_event):
+            if not var.get().strip():
+                var.set(placeholder)
+
+        combobox.bind("<FocusIn>", on_focus_in)
+        combobox.bind("<FocusOut>", on_focus_out)
 
     # ---------- Основная область ----------
     def _build_main(self, parent):
@@ -419,8 +438,12 @@ class ParserApp:
             return
         sphere = self.sphere_var.get().strip()
         city = self.city_var.get().strip()
+        if sphere == PLACEHOLDER_SPHERE:
+            sphere = ""
+        if city == PLACEHOLDER_CITY:
+            city = ""
         if not sphere or not city:
-            messagebox.showwarning("Пустые поля", "Укажи сферу и город.")
+            messagebox.showwarning("Пустые поля", "Впиши сферу деятельности и город (можно свой — списки в полях лишь подсказки).")
             return
         try:
             max_n = int(self.max_var.get())
